@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SOLAR STRIKE COMMAND</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e0f;
+      --radar: #00FF41;
+      --alert: #FFD700;
+      --critical: #FF0033;
+      --steel: #1C2526;
+      --electric: #00D4FF;
+      --text: #E0F7FA;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--radar);
+      font-family: 'Rajdhani', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      position: relative;
+    }
+
+    /* Scanline Effect */
+    .scanline {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(0deg, transparent 50%, rgba(0,255,65,0.05) 50%);
+      background-size: 100% 4px;
+      animation: scan 4s linear infinite;
+      pointer-events: none;
+      z-index: 1000;
+    }
+    @keyframes scan { 0% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 15px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.2em;
+      text-shadow: 0 0 15px var(--radar);
+      border-bottom: 2px solid var(--electric);
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Cockpit Grid */
+    .cockpit {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      grid-template-rows: auto 1fr auto;
+      height: calc(100vh - 80px);
+      padding: 20px;
+      gap: 20px;
+    }
+
+    /* Mapa */
+    .map {
+      background: var(--steel);
+      border: 3px solid var(--electric);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+    .map::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 200px; height: 200px;
+      border: 2px solid var(--radar);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      animation: pulse 2s infinite;
+      z-index: 1;
+    }
+    @keyframes pulse {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+      100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    }
+
+    .drone {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 60px;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+      50% { transform: translate(-50%, -50%) translateY(-10px); }
+    }
+
+    /* Telemetria */
+    .telemetry {
+      background: var(--steel);
+      border: 2px solid var(--radar);
+      border-radius: 8px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      color: var(--text);
+    }
+    .gauge {
+      width: 100%;
+      height: 20px;
+      background: #111;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--radar), #00ff80);
+      width: 78%;
+      position: relative;
+    }
+    .fill::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shine 2s infinite;
+    }
+    @keyframes shine { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+    /* HUD Video */
+    .video-feed {
+      grid-column: 1 / -1;
+      height: 200px;
+      background: #000;
+      border: 3px solid var(--electric);
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+    .reticle {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 80px; height: 80px;
+      border: 2px solid var(--radar);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 10px var(--radar);
+    }
+    .crosshair {
+      position: absolute;
+      background: var(--radar);
+    }
+    .crosshair.h { top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%); }
+    .crosshair.v { top: 0; left: 50%; width: 2px; height: 100%; transform: translateX(-50%); }
+
+    /* Status Bar */
+    .status-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px;
+      background: var(--steel);
+      border-top: 2px solid var(--electric);
+      font-size: 1.1em;
+    }
+    .status-item {
+      text-align: center;
+    }
+    .status-item span {
+      display: block;
+      font-size: 0.8em;
+      color: var(--alert);
+    }
+
+    /* Controls */
+    .controls {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: center g;
+      gap: 15px;
+      padding: 10px;
+    }
+    .btn {
+      padding: 12px 20px;
+      background: transparent;
+      border: 2px solid var(--radar);
+      color: var(--radar);
+      font-family: 'Orbitron', sans-serif;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: 0.3s;
+      border-radius: 4px;
+    }
+    .btn:hover {
+      background: var(--radar);
+      color: var(--bg);
+      box-shadow: 0 0 15px var(--radar);
+    }
+    .btn.emergency {
+      border-color: var(--critical);
+      color: var(--critical);
+    }
+    .btn.emergency:hover {
+      background: var(--critical);
+      color: white;
+    }
+
+    /* Glitch Effect on Alert */
+    .alert {
+      animation: glitch 1s infinite;
+    }
+    @keyframes glitch {
+      0% { text-shadow: 2px 0 var(--critical), -2px 0 var(--radar); }
+      50% { text-shadow: -2px 0 var(--critical), 2px 0 var(--radar); }
+      100% { text-shadow: 2px 0 var(--critical), -2px 0 var(--radar); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="scanline"></div>
+
+  <header class="header">
+    SOLAR STRIKE COMMAND
+  </header>
+
+  <div class="cockpit">
+
+    <!-- Mapa -->
+    <div class="map">
+      <svg class="drone" viewBox="0 0 100 100">
+        <path d="M50,15 L35,40 L45,50 L35,60 L50,85 L65,60 L55,50 L65,40 Z" fill="none" stroke="#00FF41" stroke-width="4"/>
+        <circle cx="50" cy="50" r="12" fill="#0a0e0f" stroke="#00FF41" stroke-width="2"/>
+        <circle cx="50" cy="50" r="6" fill="#00FF41"/>
+      </svg>
+      <div style="position:absolute; top:10px; left:10px; color:var(--text); font-size:0.9em;">
+        GRID: 12A-7B | ALT: 12.3m
+      </div>
+    </div>
+
+    <!-- Telemetria -->
+    <div class="telemetry">
+      <h3 style="color:var(--electric); font-family:'Orbitron';">DRONE #07</h3>
+      <div><strong>ALT:</strong> 12.3 m</div>
+      <div><strong>VEL:</strong> 4.2 m/s</div>
+      <div><strong>BAT:</strong> 78%</div>
+      <div class="gauge"><div class="fill" style="width:78%"></div></div>
+      <div><strong>ÁGUA:</strong> 42%</div>
+      <div class="gauge"><div class="fill" style="width:42%; background:linear-gradient(90deg, #00D4FF, #00ffff);"></div></div>
+      <div><strong>STATUS:</strong> <span style="color:var(--radar);">OPERACIONAL</span></div>
+    </div>
+
+    <!-- Video Feed com HUD -->
+    <div class="video-feed">
+      <div style="position:absolute; top:10px; left:10px; color:var(--text); font-size:0.9em; background:rgba(0,0,0,0.5); padding:5px;">
+        LIVE FEED - DRONE #07
+      </div>
+      <div class="reticle"></div>
+      <div class="crosshair h"></div>
+      <div class="crosshair v"></div>
+      <div style="position:absolute; bottom:10px; left:10px; color:var(--radar);">
+        DIST: 12.4m | TAXA: 2.1 m²/s
+      </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-item">PAINÉIS <span>89%</span></div>
+      <div class="status-item">ÁGUA <span>1.2L/min</span></div>
+      <div class="status-item">EFICIÊNCIA <span style="color:var(--radar);">94.2%</span></div>
+      <div class="status-item alert">ALERTA <span>OBSTÁCULO</span></div>
+    </div>
+
+    <!-- Controles -->
+    <div class="controls">
+      <button class="btn">INICIAR MISSÃO</button>
+      <button class="btn">PAUSAR</button>
+      <button class="btn">RELATÓRIO</button>
+      <button class="btn emergency">EMERGÊNCIA</button>
+    </div>
+
+  </div>
+
+</body>
+</html>

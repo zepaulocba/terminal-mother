@@ -1,0 +1,169 @@
+<?php
+require __DIR__.'/../config.php';
+session_start();
+
+/**
+ * Estratégia de autenticação:
+ * - Se já existe sessão: usa.
+ * - Se chamar ?demo=1: carrega o último usuário ATIVO do banco (para teste).
+ * - Caso contrário: redireciona ao login.
+ */
+$user = null;
+
+if (!empty($_SESSION['user_id'])) {
+  $st = $pdo->prepare('SELECT id,matricula,name,COALESCE(avatar_path,"") AS avatar_path FROM users WHERE id=? LIMIT 1');
+  $st->execute([$_SESSION['user_id']]);
+  $user = $st->fetch(PDO::FETCH_ASSOC);
+} elseif (isset($_GET['demo'])) {
+  $st = $pdo->query('SELECT id,matricula,name,COALESCE(avatar_path,"") AS avatar_path FROM users WHERE is_active=1 ORDER BY id DESC LIMIT 1');
+  $user = $st->fetch(PDO::FETCH_ASSOC);
+}
+
+if (!$user) {
+  header('Location: /terminal-mother/login/?err=auth');
+  exit;
+}
+
+$name       = htmlspecialchars($user['name'] ?: 'Tripulante');
+$matricula  = htmlspecialchars($user['matricula'] ?: '----');
+$avatarPath = $user['avatar_path'] ?: '/terminal-mother/assets/logomarca_orion_otimizada.jpg';
+?>
+<!doctype html>
+<meta charset="utf-8">
+<title>Orion Robotics — Dashboard</title>
+<link rel="stylesheet" href="/terminal-mother/assets/matrix.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --radar:#00FF41; --electric:#00D4FF; --steel:#0b1213; --panel:#0a0a0a;
+  }
+  body{overflow:hidden}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px; border-bottom:1px solid #124; background:#050909;
+    font-family:'Orbitron', system-ui; letter-spacing:.5px;
+  }
+  .topbar .brand{color:var(--radar); text-shadow:0 0 10px rgba(0,255,65,.35)}
+  .topbar .who{color:#cfe}
+  .topbar a{color:#8ef; text-decoration:none}
+  .shell{
+    height:calc(100vh - 54px); padding:16px; display:grid; gap:16px;
+    grid-template-columns: 1fr 360px; grid-template-rows: 1fr auto;
+  }
+  /* Área livre grande (esquerda) */
+  .free{
+    background:linear-gradient(180deg,var(--panel),#060909);
+    border:1px solid #133; border-radius:12px; box-shadow:0 0 20px rgba(0,255,65,.07) inset;
+    position:relative; overflow:hidden;
+  }
+  .free::after{ /* grade sutil */
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:
+      linear-gradient(transparent 31px,#0e2622 32px),
+      linear-gradient(90deg, transparent 31px,#0e2622 32px);
+    background-size:32px 32px; opacity:.25;
+  }
+  /* Coluna direita: animação + soldado */
+  .rightcol{display:flex; flex-direction:column; gap:16px}
+  .panel{
+    background:var(--steel); border:1px solid #144; border-radius:12px; padding:14px; position:relative;
+    box-shadow:0 0 20px rgba(0,212,255,.15);
+  }
+  .panel h3{
+    margin:0 0 10px; font-family:'Orbitron', system-ui; color:var(--electric); font-weight:800; font-size:1rem;
+  }
+
+  /* RADAR (aproveitando seu código) */
+  .radar{
+    height:260px; overflow:hidden; position:relative; border:1px solid #155; border-radius:10px; background:#0a0e0f;
+  }
+  .radar::before{
+    content:""; position:absolute; top:50%; left:50%; width:200px; height:200px; border:2px solid var(--radar);
+    border-radius:50%; transform:translate(-50%,-50%); animation:pulse 2s infinite; opacity:.8;
+  }
+  @keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.8}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+  .drone{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:68px; animation:float 3s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:translate(-50%,-50%) translateY(0)}50%{transform:translate(-50%,-50%) translateY(-10px)}}
+  .hud{position:absolute; top:8px; left:10px; color:#cfe; font:600 .9rem 'Rajdhani',system-ui}
+
+  /* Soldado logado */
+  .soldier{
+    display:flex; gap:12px; align-items:center;
+    border:1px solid #165; border-radius:12px; padding:12px; background:linear-gradient(180deg,#06110d,#091614);
+  }
+  .soldier img{
+    width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid #1a5; box-shadow:0 0 12px rgba(0,255,65,.2);
+  }
+  .soldier .info{line-height:1.25}
+  .soldier .info .name{font-weight:800; color:#e6ffe6; font-family:'Rajdhani',system-ui; font-size:1.05rem}
+  .soldier .info .mat{color:#a7d8d8; font-family:ui-monospace,monospace}
+  .actions{display:flex; gap:8px; margin-top:8px}
+  .btn-min{
+    padding:8px 10px; border-radius:8px; border:1px solid #1a5; color:#fff; background:linear-gradient(180deg,#17823f,#0f6e36);
+    font-weight:700; letter-spacing:.3px; cursor:pointer;
+  }
+  .scanline{position:absolute; inset:0; pointer-events:none; background:linear-gradient(0deg,transparent 50%, rgba(0,255,65,.05) 50%); background-size:100% 4px; animation:scan 4s linear infinite}
+  @keyframes scan{0%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+.rightcol .soldier-panel{order:-1}
+
+  .quick-cards{position:absolute;top:12px;left:12px;display:flex;gap:10px;z-index:5}
+  .qcard{padding:10px 14px;border:1px solid #1a5;border-radius:10px; 
+    background:linear-gradient(180deg,#0a1a16,#062019);color:#eaffee;text-decoration:none; 
+    font-weight:800;letter-spacing:.3px;box-shadow:0 0 12px rgba(0,255,65,.12)}
+  .qcard:hover{box-shadow:0 0 16px rgba(0,255,65,.32)}
+  .qcard.admin{border-color:#0ad;background:linear-gradient(180deg,#071722,#082235)}
+
+  .quick-cards{position:absolute;top:12px;left:12px;display:flex;gap:10px;z-index:5}
+  .qcard{padding:10px 14px;border:1px solid #1a5;border-radius:10px; 
+    background:linear-gradient(180deg,#0a1a16,#062019);color:#eaffee;text-decoration:none; 
+    font-weight:800;letter-spacing:.3px;box-shadow:0 0 12px rgba(0,255,65,.12)}
+  .qcard:hover{box-shadow:0 0 16px rgba(0,255,65,.32)}
+  .qcard.admin{border-color:#0ad;background:linear-gradient(180deg,#071722,#082235)}
+
+</style>
+
+<body>
+<div class="topbar">
+  <div class="brand">ORION ROBOTICS COMMAND</div>
+  <div class="who">Bem-vindo, <strong><?=$name?></strong> • Matrícula <span class="mono"><?=$matricula?></span> — <a href="/terminal-mother/login/">Sair</a></div>
+</div>
+
+<div class="shell">
+  <!-- Área livre (grande) -->
+  <section class="free panel">
+    <div class="scanline"></div>
+    <!-- aqui entraremos com widgets, mapas, tabelas etc -->
+  </section>
+
+  <!-- Coluna direita -->
+  <aside class="rightcol">
+    <section class="panel">
+      <h3>Animação / Radar</h3>
+      <div class="radar">
+        <svg class="drone" viewBox="0 0 100 100">
+          <path d="M50,15 L35,40 L45,50 L35,60 L50,85 L65,60 L55,50 L65,40 Z" fill="none" stroke="#00FF41" stroke-width="4"/>
+          <circle cx="50" cy="50" r="12" fill="#0a0e0f" stroke="#00FF41" stroke-width="2"/>
+          <circle cx="50" cy="50" r="6" fill="#00FF41"/>
+        </svg>
+        <div class="hud">GRID: 12A-7B • ALT: 12.3m</div>
+      </div>
+    </section>
+
+    <section class="panel soldier-panel"><h3>Soldado Logado</h3>
+      <div class="soldier">
+        <img src="<?=$avatarPath?>" alt="avatar">
+        <div class="info">
+          <div class="name"><?=$name?></div>
+          <div class="mat">ID: <?=$matricula?></div>
+          <div class="actions">
+            <a class="btn-min" href="/terminal-mother/profile/">Perfil</a>
+            <a class="btn-min" href="/terminal-mother/admin/users/">Admin</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+</body>
