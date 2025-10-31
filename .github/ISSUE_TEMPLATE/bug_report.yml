@@ -1,0 +1,13 @@
+name: Bug
+description: Reportar problema
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes: { label: Passos para reproduzir }
+  - type: textarea
+    id: expected
+    attributes: { label: Comportamento esperado }
+  - type: textarea
+    id: logs
+    attributes: { label: Logs / prints }

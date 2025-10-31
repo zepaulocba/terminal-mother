@@ -1,0 +1,10 @@
+name: Feature
+description: Solicitar funcionalidade
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: Necessidade / contexto }
+  - type: textarea
+    id: proposal
+    attributes: { label: Proposta / critérios de aceitação }

@@ -1,0 +1,43 @@
+site_name: Terminal-Orion
+site_description: Login, Dashboard e Painel Administrativo — Projeto Orion
+site_url: https://zepaulocba.github.io/terminal-mother/
+repo_url: https://github.com/zepaulocba/terminal-mother
+repo_name: zepaulocba/terminal-mother
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.instant
+    - navigation.tracking
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+  palette:
+    - scheme: slate
+plugins:
+  - search
+  - mermaid2
+  - git-revision-date-localized:
+      fallback_to_build_date: true
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+nav:
+  - Visão Geral: index.md
+  - Arquitetura:
+    - Arquitetura: architecture.md
+    - Banco de Dados: database.md
+    - Segurança: security.md
+  - Operação:
+    - Instalação & Deploy: install.md
+    - Operações: operations.md
+    - Roadmap: roadmap.md
+  - Admin:
+    - Convenções de Contribuição: contributing.md
+    - Changelog: changelog.md
+  - Logbook:
+    - Livro de Bordo (Sitrep): logbook/log.md
